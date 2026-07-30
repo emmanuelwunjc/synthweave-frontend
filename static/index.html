@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>synthweave demo</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2316a34a'/><path d='M8 22V10M16 22V10M24 22V10M8 13h16M8 19h16' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>">
+</head>
+<body>
+
+<a class="skip-link" href="#results">Skip to results</a>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="7" fill="currentColor" opacity=".14"/>
+      <path d="M8 23V9M16 23V9M24 23V9M8 13.5h16M8 18.5h16" stroke="currentColor"
+            stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="brand-text">
+      <span class="brand-name">synthweave</span>
+      <span class="brand-sub">synthetic tabular data, no real microdata required</span>
+    </div>
+  </div>
+
+  <div class="topbar-actions">
+    <span class="pill" id="version-pill">v&mdash;</span>
+    <button type="button" class="icon-button" id="theme-toggle"
+            aria-label="Switch colour theme" title="Switch colour theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="icon-sun">
+        <circle cx="12" cy="12" r="4.2"/>
+        <path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>
+      </svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="icon-moon">
+        <path d="M20 14.4A8.4 8.4 0 1 1 9.6 4a6.9 6.9 0 0 0 10.4 10.4Z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ------------------------------------------------------- config ---- -->
+  <aside class="config" aria-label="Pipeline configuration">
+
+    <section class="panel">
+      <h2 class="panel-title">Scenario</h2>
+      <div class="field">
+        <label for="preset">Preset</label>
+        <select id="preset"></select>
+        <p class="help" id="preset-blurb"></p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Run knobs</h2>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="seed">Seed</label>
+          <input type="text" id="seed" inputmode="numeric" autocomplete="off">
+          <p class="help">Same seed, same bytes, forever.</p>
+        </div>
+        <div class="field">
+          <label for="chunk-size">Chunk size</label>
+          <input type="number" id="chunk-size" min="100" step="100" inputmode="numeric" autocomplete="off">
+          <p class="help">Memory only. It cannot change the output.</p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="entity-count">Population <span class="label-note" id="entity-name"></span></label>
+        <input type="number" id="entity-count" min="1" step="1000" inputmode="numeric" autocomplete="off">
+        <p class="help" id="entity-help">Entities are never materialised, so this costs nothing until rows are produced.</p>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Stages</h2>
+      <p class="help panel-lede">Generate always runs. Everything after it is optional.</p>
+      <ul class="stage-list">
+        <li class="stage-item is-fixed">
+          <span class="stage-dot" data-stage="generate" aria-hidden="true"></span>
+          <span class="stage-name">1. Generate</span>
+          <span class="stage-state">always on</span>
+        </li>
+        <li class="stage-item">
+          <label class="switch">
+            <input type="checkbox" id="toggle-synth">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="stage-name">2. Synthesize <span class="stage-hint">CART</span></span>
+          </label>
+        </li>
+        <li class="stage-item is-fixed">
+          <span class="stage-dot" data-stage="link" aria-hidden="true"></span>
+          <span class="stage-name">3a. Link</span>
+          <span class="stage-state">always on</span>
+        </li>
+        <li class="stage-item">
+          <label class="switch">
+            <input type="checkbox" id="toggle-noise">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="stage-name">3b. Noise <span class="stage-hint">typo, OCR, missing</span></span>
+          </label>
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="panel-title">Schema</h2>
+        <button type="button" class="text-button" id="format-json">Format</button>
+      </div>
+      <div class="field">
+        <label for="payload" class="sr-only">Pipeline payload as JSON</label>
+        <textarea id="payload" spellcheck="false" autocomplete="off" rows="16"
+                  aria-describedby="payload-status"></textarea>
+        <p class="help" id="payload-status" role="status">Valid JSON.</p>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="button button-primary" id="run">
+        <span class="button-label">Run pipeline</span>
+      </button>
+      <button type="button" class="button button-ghost" id="verify">Prove determinism</button>
+    </div>
+
+  </aside>
+
+  <!-- ------------------------------------------------------ results ---- -->
+  <section class="results" id="results" tabindex="-1" aria-label="Pipeline results">
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+
+    <div id="empty" class="empty">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" class="empty-icon">
+        <path d="M4 7h16M4 12h16M4 17h10"/>
+      </svg>
+      <h2>Nothing generated yet</h2>
+      <p>Pick a preset and run the pipeline. Every number you see after that comes from the
+         real <code>synthweave</code> package running on this machine.</p>
+    </div>
+
+    <div id="output" hidden>
+
+      <ul class="stat-row" id="stats"></ul>
+
+      <div class="tabs" role="tablist" aria-label="Result views">
+        <button role="tab" id="tab-tables"      aria-controls="pane-tables"      class="tab" data-pane="tables">Tables</button>
+        <button role="tab" id="tab-linkage"     aria-controls="pane-linkage"     class="tab" data-pane="linkage">Linkage</button>
+        <button role="tab" id="tab-structure"   aria-controls="pane-structure"   class="tab" data-pane="structure">Structure</button>
+        <button role="tab" id="tab-provenance"  aria-controls="pane-provenance"  class="tab" data-pane="provenance">Provenance</button>
+        <button role="tab" id="tab-determinism" aria-controls="pane-determinism" class="tab" data-pane="determinism">Determinism</button>
+        <button role="tab" id="tab-pipeline"    aria-controls="pane-pipeline"    class="tab" data-pane="pipeline">Pipeline</button>
+      </div>
+
+      <div role="tabpanel" id="pane-tables"      aria-labelledby="tab-tables"      class="pane" tabindex="0"></div>
+      <div role="tabpanel" id="pane-linkage"     aria-labelledby="tab-linkage"     class="pane" tabindex="0" hidden></div>
+      <div role="tabpanel" id="pane-structure"   aria-labelledby="tab-structure"   class="pane" tabindex="0" hidden></div>
+      <div role="tabpanel" id="pane-provenance"  aria-labelledby="tab-provenance"  class="pane" tabindex="0" hidden></div>
+      <div role="tabpanel" id="pane-determinism" aria-labelledby="tab-determinism" class="pane" tabindex="0" hidden></div>
+      <div role="tabpanel" id="pane-pipeline"    aria-labelledby="tab-pipeline"    class="pane" tabindex="0" hidden></div>
+
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>
+    Running the real package. Nothing on this page is a mock-up.
+    Source: <code>server.py</code>, <code>build.py</code>, <code>report.py</code>.
+  </p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

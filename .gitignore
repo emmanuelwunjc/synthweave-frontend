@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Environments
+.venv/
+venv/
+
+# Generated data. The demo writes nothing it cannot reproduce from a seed.
+output/
+out/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

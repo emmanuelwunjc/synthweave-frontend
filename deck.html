@@ -1,0 +1,1483 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>synthweave v0.1</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2316a34a'/><path d='M8 22V10M16 22V10M24 22V10M8 13h16M8 19h16' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>">
+<style>
+/* ============================================================ tokens === */
+:root {
+  color-scheme: light dark;
+  --bg:#f6f7f9; --bg-raised:#ffffff; --bg-sunken:#eceef2; --bg-code:#f0f2f6;
+  --text:#0f172a; --text-muted:#47536b; --text-faint:#6b7385;
+  --border:#d6dae2; --border-strong:#b6bdca;
+  --accent:#15803d; --accent-text:#ffffff; --accent-soft:#dcfce7;
+  --warn:#b45309; --warn-soft:#fef3c7;
+  --danger:#b91c1c; --danger-soft:#fee2e2;
+  --info:#1d4ed8; --info-soft:#dbeafe;
+  --focus:#2563eb;
+  --shadow:0 1px 2px rgb(15 23 42/.06), 0 8px 24px rgb(15 23 42/.06);
+  --sans:system-ui,-apple-system,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg:#080d18; --bg-raised:#111a2b; --bg-sunken:#0c1322; --bg-code:#0c1524;
+    --text:#f1f5f9; --text-muted:#b4becd; --text-faint:#8c97aa;
+    --border:#263143; --border-strong:#3a4659;
+    --accent:#34d399; --accent-text:#04231a; --accent-soft:#0c3a2b;
+    --warn:#fbbf24; --warn-soft:#392b06;
+    --danger:#f87171; --danger-soft:#3b1515;
+    --info:#7dd3fc; --info-soft:#0f2839;
+    --focus:#7dd3fc;
+    --shadow:0 1px 2px rgb(0 0 0/.5), 0 10px 30px rgb(0 0 0/.4);
+  }
+}
+:root[data-theme="dark"] {
+  --bg:#080d18; --bg-raised:#111a2b; --bg-sunken:#0c1322; --bg-code:#0c1524;
+  --text:#f1f5f9; --text-muted:#b4becd; --text-faint:#8c97aa;
+  --border:#263143; --border-strong:#3a4659;
+  --accent:#34d399; --accent-text:#04231a; --accent-soft:#0c3a2b;
+  --warn:#fbbf24; --warn-soft:#392b06;
+  --danger:#f87171; --danger-soft:#3b1515;
+  --info:#7dd3fc; --info-soft:#0f2839;
+  --focus:#7dd3fc;
+  --shadow:0 1px 2px rgb(0 0 0/.5), 0 10px 30px rgb(0 0 0/.4);
+}
+
+/* ============================================================= base === */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font:400 16px/1.55 var(--sans); letter-spacing:-.006em;
+  min-height:100dvh;
+}
+h1,h2,h3,h4{margin:0;line-height:1.18;letter-spacing:-.022em}
+p,ul,ol,dl{margin:0}
+code,pre,.mono{font-family:var(--mono)}
+:where(a,button,[tabindex]):focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ============================================================ chrome === */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);z-index:60;transition:width 220ms cubic-bezier(.2,.7,.3,1)}
+
+.hud{
+  position:fixed; bottom:0; left:0; right:0; z-index:50;
+  display:flex; align-items:center; gap:10px;
+  padding:10px clamp(12px,3vw,28px);
+  background:color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter:blur(10px); border-top:1px solid var(--border);
+}
+.hud-title{font-weight:650;font-size:.86rem;white-space:nowrap}
+.hud-title span{color:var(--text-faint);font-weight:400}
+.hud-spacer{flex:1}
+.counter{font:500 .8rem/1 var(--mono);color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nav-btn{
+  width:44px;height:44px;flex:none;display:grid;place-items:center;cursor:pointer;
+  background:transparent;border:1px solid var(--border);border-radius:10px;color:var(--text-muted);
+  transition:background 160ms,color 160ms,border-color 160ms;
+}
+.nav-btn:hover:not(:disabled){background:var(--bg-sunken);color:var(--text);border-color:var(--border-strong)}
+.nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.nav-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============================================================ slides === */
+.deck{padding:0 clamp(16px,4vw,48px) 92px}
+.slide{
+  max-width:1080px; margin:0 auto;
+  min-height:calc(100dvh - 92px);
+  display:flex; flex-direction:column; justify-content:center; gap:22px;
+  padding:48px 0 24px;
+}
+@media (prefers-reduced-motion:no-preference){
+  .slide{animation:rise 320ms cubic-bezier(.2,.7,.3,1) both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.eyebrow{
+  font:650 .74rem/1 var(--sans); text-transform:uppercase; letter-spacing:.11em;
+  color:var(--accent);
+}
+.slide h2{font-size:clamp(1.6rem,3.4vw,2.5rem)}
+.slide h3{font-size:1.02rem;font-weight:650}
+.lede{font-size:clamp(1rem,1.6vw,1.18rem);color:var(--text-muted);max-width:70ch;line-height:1.55}
+.slide p{max-width:74ch}
+.small{font-size:.86rem;color:var(--text-muted);max-width:74ch}
+.tiny{font-size:.78rem;color:var(--text-faint);max-width:80ch}
+
+/* --------------------------------------------------------- title --- */
+.title-slide{text-align:left;gap:26px}
+.title-slide h1{font-size:clamp(2.6rem,8vw,5rem);letter-spacing:-.04em;font-weight:700}
+.title-slide .tagline{font-size:clamp(1.05rem,2.4vw,1.5rem);color:var(--text-muted);max-width:34ch;line-height:1.35}
+.title-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{
+  font:550 .78rem/1 var(--sans); padding:8px 12px; border-radius:999px;
+  background:var(--bg-sunken); border:1px solid var(--border); color:var(--text-muted);
+}
+.chip-accent{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+
+/* --------------------------------------------------------- layout --- */
+.cols{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:820px){
+  .cols-2{grid-template-columns:1fr 1fr}
+  .cols-3{grid-template-columns:repeat(3,1fr)}
+  .cols-2-1{grid-template-columns:1.35fr 1fr}
+}
+
+/* Grid and flex children default to min-width:auto, so a wide <pre> would push
+   the whole page sideways instead of scrolling inside its own box. */
+.cols>*,.card,.flow-step,.stat{min-width:0}
+
+.card{
+  background:var(--bg-raised); border:1px solid var(--border); border-radius:var(--r);
+  padding:16px 18px; box-shadow:var(--shadow);
+}
+.card h3{margin-bottom:6px}
+.card p{font-size:.9rem;color:var(--text-muted)}
+.card-accent{border-color:var(--accent)}
+.card-flag{border-left:3px solid var(--accent)}
+
+.kicker{
+  font:650 .7rem/1 var(--mono); text-transform:uppercase; letter-spacing:.09em;
+  color:var(--text-faint); margin-bottom:8px;
+}
+/* A kicker naming an API symbol keeps its real casing: sw.Declared() is not SW.DECLARED(). */
+.kicker-code{text-transform:none; letter-spacing:.01em; color:var(--accent); font-size:.78rem}
+
+/* --------------------------------------------------------- lists --- */
+/* The marker is positioned, not a flex sibling. A flex list item would turn every
+   inline <strong> and <code> into its own column and shred the sentence. */
+.bullets{list-style:none;padding:0;display:flex;flex-direction:column;gap:11px;max-width:78ch}
+.bullets li{position:relative;padding-left:19px;font-size:.97rem;line-height:1.5}
+.bullets li::before{
+  content:""; position:absolute; left:0; top:.62em;
+  width:7px; height:7px; border-radius:2px; background:var(--accent);
+}
+.bullets strong{font-weight:650}
+
+.numbered{list-style:none;padding:0;counter-reset:n;display:flex;flex-direction:column;gap:12px}
+.numbered li{position:relative;padding-left:39px;counter-increment:n;font-size:.97rem;line-height:1.5;min-height:26px}
+.numbered li::before{
+  content:counter(n); position:absolute; left:0; top:0;
+  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);
+  font:700 .78rem/1 var(--mono);
+}
+
+/* --------------------------------------------------------- code --- */
+pre{
+  margin:0; padding:16px; overflow-x:auto;
+  background:var(--bg-code); border:1px solid var(--border); border-radius:var(--r);
+  font-size:.82rem; line-height:1.62; color:var(--text); tab-size:2;
+}
+p code, li code, td code, dd code{
+  background:var(--bg-sunken); border:1px solid var(--border);
+  padding:1px 5px; border-radius:5px; font-size:.86em;
+  overflow-wrap:anywhere;   /* an inline symbol must not widen the page on a phone */
+}
+.c-key{color:var(--info);font-weight:600}
+.c-str{color:var(--accent)}
+.c-com{color:var(--text-faint);font-style:italic}
+.c-num{color:var(--warn)}
+
+/* --------------------------------------------------------- table --- */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);background:var(--bg-raised)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:520px}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+thead th{
+  background:var(--bg-sunken); color:var(--text-muted); position:sticky; top:0;
+  font:650 .72rem/1.3 var(--sans); text-transform:uppercase; letter-spacing:.05em;
+}
+tbody tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.col-tight{white-space:nowrap}
+
+/* The API reference slide is four tables at once; tighten it so it still fits
+   one screen on a 900px-tall laptop instead of forcing a scroll. */
+.slide-reference table{font-size:.79rem}
+.slide-reference th,.slide-reference td{padding:6px 11px}
+.slide-reference .table-wrap+.table-wrap,.slide-reference table+table{margin-top:0}
+
+.yes{color:var(--accent);font-weight:700}
+.no{color:var(--danger);font-weight:700}
+.partial{color:var(--warn);font-weight:700}
+
+/* --------------------------------------------------------- misc --- */
+.note{
+  border-radius:var(--r); padding:13px 16px; border:1px solid var(--border);
+  background:var(--bg-sunken); font-size:.9rem; color:var(--text-muted); line-height:1.55;
+  max-width:80ch;
+}
+.note strong{color:var(--text)}
+.note-good{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.note-warn{background:var(--warn-soft);border-color:var(--warn);color:var(--text)}
+.note-info{background:var(--info-soft);border-color:var(--info);color:var(--text)}
+
+.stat-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.stat{background:var(--bg-raised);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.stat-k{font:650 .7rem/1 var(--sans);text-transform:uppercase;letter-spacing:.07em;color:var(--text-faint)}
+.stat-v{font-size:1.65rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;margin-top:4px}
+.stat-n{font-size:.78rem;color:var(--text-muted);margin-top:2px}
+
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+.flow-step{
+  flex:1 1 170px; background:var(--bg-raised); border:1px solid var(--border);
+  border-radius:var(--r); padding:14px; position:relative;
+}
+.flow-step .kicker{color:var(--accent)}
+.flow-step h4{font-size:.95rem;margin-bottom:5px}
+.flow-step p{font-size:.82rem;color:var(--text-muted)}
+.flow-step.is-optional{border-style:dashed}
+.flow-arrow{align-self:center;color:var(--text-faint);flex:none;font-size:1.1rem}
+
+.defn{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.defn{grid-template-columns:minmax(150px,auto) 1fr;gap:10px 20px;align-items:baseline}}
+.defn dt{font:650 .88rem/1.4 var(--mono);color:var(--accent)}
+.defn dd{margin:0;font-size:.92rem;color:var(--text-muted);line-height:1.5}
+
+.formula{
+  text-align:center; padding:22px 16px; border-radius:var(--r); overflow-x:auto;
+  background:var(--bg-code); border:1px solid var(--border);
+  font:600 clamp(.9rem,2.2vw,1.25rem)/1.5 var(--mono); color:var(--text);
+}
+.formula em{font-style:normal;color:var(--accent)}
+
+/* ============================================================= print === */
+@media print{
+  .hud,.progress{display:none}
+  body{background:#fff;color:#000}
+  .deck{padding:0}
+  .slide{display:flex!important;min-height:auto;page-break-after:always;padding:24px 0;max-width:none}
+  .card,pre,.table-wrap,.note{box-shadow:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress" style="width:0"></div>
+<a class="sr-only" href="#deck">Skip to slides</a>
+
+<main class="deck" id="deck">
+
+<!-- ===================================================== 1. title === -->
+<section class="slide title-slide" data-title="overview">
+  <div class="eyebrow">Python library &middot; v0.1.0 &middot; MIT</div>
+  <h1>synthweave</h1>
+  <p class="tagline">Synthetic tabular data that does not require real microdata.</p>
+  <div class="title-meta">
+    <span class="chip chip-accent">Schema-driven generation</span>
+    <span class="chip">Sequential CART synthesis</span>
+    <span class="chip">Deterministic relational keys</span>
+    <span class="chip">Realistic messiness</span>
+    <span class="chip">Provenance-tagged config</span>
+  </div>
+  <p class="small">
+    A complete tour: the problem, the architecture, every stage, the guarantees,
+    the API, the testing philosophy, and what is deliberately out of scope.
+    Use <kbd>&larr;</kbd> and <kbd>&rarr;</kbd>, or press <kbd>P</kbd> to print.
+  </p>
+</section>
+
+<!-- =================================================== 2. problem === -->
+<section class="slide" data-title="The problem">
+  <div class="eyebrow">01 &middot; The problem</div>
+  <h2>A researcher needs a realistic multi-table dataset and has no rows to start from</h2>
+  <p class="lede">
+    They have no real microdata, or they have some and cannot share it. Every available
+    tool fails them in one of two ways.
+  </p>
+
+  <div class="cols cols-2">
+    <div class="card card-flag" style="border-left-color:var(--danger)">
+      <div class="kicker">Failure mode one</div>
+      <h3>Statistical synthesizers need rows to fit</h3>
+      <p>
+        synthpop, tidysynthesis, SDV, MOSTLY AI, and Gretel all fit a model against real
+        microdata. With nothing to fit, there is nothing to synthesize. The tool cannot
+        start.
+      </p>
+    </div>
+    <div class="card card-flag" style="border-left-color:var(--danger)">
+      <div class="kicker">Failure mode two</div>
+      <h3>Fixed-schema generators need your problem to be their problem</h3>
+      <p>
+        pseudopeople does not require real data, but its population and schemas are pinned
+        to specific US census, tax, and survey forms. An arbitrary schema is not
+        expressible.
+      </p>
+    </div>
+  </div>
+
+  <div class="note note-warn">
+    <strong>The workaround today is a bespoke pipeline per engagement.</strong>
+    Config gets hand-written inside a private monorepo, coupled to a warehouse. The person
+    who needs the data cannot produce it themselves. They wait on a developer.
+  </div>
+</section>
+
+<!-- ================================================== 3. landscape === -->
+<section class="slide" data-title="Landscape">
+  <div class="eyebrow">02 &middot; Landscape</div>
+  <h2>Where the gap actually is</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th class="col-tight">Runs with no real data</th>
+          <th class="col-tight">Arbitrary schema</th>
+          <th class="col-tight">Multi-table links</th>
+          <th class="col-tight">Realistic messiness</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>synthpop <span class="tiny">(R)</span></td><td><span class="no">no</span></td><td><span class="yes">yes</span></td><td><span class="no">no</span></td><td><span class="no">no</span></td></tr>
+        <tr><td>tidysynthesis <span class="tiny">(R)</span></td><td><span class="no">no</span></td><td><span class="yes">yes</span></td><td><span class="no">no</span></td><td><span class="no">no</span></td></tr>
+        <tr><td>SDV, Gretel, MOSTLY AI</td><td><span class="no">no</span></td><td><span class="yes">yes</span></td><td><span class="yes">yes</span></td><td><span class="no">no</span></td></tr>
+        <tr><td>pseudopeople</td><td><span class="yes">yes</span></td><td><span class="no">no</span></td><td><span class="yes">yes</span></td><td><span class="yes">yes</span></td></tr>
+        <tr><td>Faker, Mimesis</td><td><span class="yes">yes</span></td><td><span class="yes">yes</span></td><td><span class="no">no</span></td><td><span class="no">no</span></td></tr>
+        <tr style="background:var(--accent-soft)">
+          <td><strong>synthweave</strong></td>
+          <td><span class="yes">yes</span></td><td><span class="yes">yes</span></td>
+          <td><span class="yes">yes</span></td><td><span class="yes">yes</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="small">
+    Nothing in the first five rows is wrong. Each is good at what it targets. The empty
+    cell is the combination: a schema you define yourself, several tables that join,
+    dirt that looks like real dirt, and no input rows required.
+  </p>
+  <p class="tiny">
+    Comparison reflects each tool's stated primary purpose, not an exhaustive feature audit.
+  </p>
+</section>
+
+<!-- ================================================== 4. what it is === -->
+<section class="slide" data-title="What it is">
+  <div class="eyebrow">03 &middot; What it is</div>
+  <h2>Declare a schema. Run a pipeline. Get linked tables.</h2>
+
+  <div class="cols cols-2-1">
+    <div>
+      <pre><code><span class="c-key">import</span> synthweave <span class="c-key">as</span> sw
+
+people = sw.Entity(<span class="c-str">"person"</span>, count=<span class="c-num">50_000</span>,
+    attributes={<span class="c-str">"education"</span>: sw.Choice([<span class="c-str">"HS"</span>, <span class="c-str">"College"</span>], [<span class="c-num">.6</span>, <span class="c-num">.4</span>])},
+    identifiers=[sw.Identifier(<span class="c-str">"tax_id"</span>, prefix=<span class="c-str">"TIN"</span>)])
+
+roster = sw.Table(<span class="c-str">"roster"</span>, grain=sw.PerEntity(<span class="c-str">"person"</span>),
+    carry=[<span class="c-str">"education"</span>], identifiers=[<span class="c-str">"tax_id"</span>])
+
+wages = sw.Table(<span class="c-str">"wages"</span>,
+    grain=sw.PerPeriod(<span class="c-str">"person"</span>, periods=<span class="c-key">range</span>(<span class="c-num">2018</span>, <span class="c-num">2026</span>), presence=<span class="c-num">.8</span>),
+    carry=[<span class="c-str">"education"</span>], identifiers=[<span class="c-str">"tax_id"</span>], coverage=<span class="c-num">.7</span>,
+    columns={
+        <span class="c-com"># declared structure: wage depends on education</span>
+        <span class="c-str">"wage"</span>: sw.Conditional(<span class="c-str">"education"</span>, {
+            <span class="c-str">"HS"</span>:      sw.Normal(<span class="c-num">38_000</span>, <span class="c-num">9_000</span>, low=<span class="c-num">0</span>),
+            <span class="c-str">"College"</span>: sw.Normal(<span class="c-num">64_000</span>, <span class="c-num">18_000</span>, low=<span class="c-num">0</span>),
+        })})
+
+result = sw.Pipeline(
+    sw.Schema(entities=[people], tables=[roster, wages], seed=<span class="c-num">42</span>),
+    noiser=sw.Noise({<span class="c-str">"roster"</span>: {<span class="c-str">"education"</span>: [sw.Typo(<span class="c-num">.05</span>)]}}),
+).run()</code></pre>
+    </div>
+    <div class="cols">
+      <div class="card card-accent">
+        <div class="kicker">Install</div>
+        <pre style="border:0;padding:0;background:none"><code>pip install synthweave</code></pre>
+        <p style="margin-top:8px">
+          Python 3.10+. Depends on pandas, numpy, scikit-learn. No R. Parquet output is an
+          optional extra.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">The claim in one line</div>
+        <p>
+          A person's <code>tax_id</code> is the same string in <code>roster</code> and in
+          <code>wages</code>. Nothing was looked up to make that true.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">It works the other way too</div>
+        <p>
+          If you <em>do</em> have real microdata, hand it over and synthweave fits on it like
+          any other tool.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================ 5. architecture === -->
+<section class="slide" data-title="Architecture">
+  <div class="eyebrow">04 &middot; Architecture</div>
+  <h2>Four interfaces and a pipeline that owns none of them</h2>
+
+  <div class="flow">
+    <div class="flow-step">
+      <div class="kicker">Stage 1</div>
+      <h4>Generate</h4>
+      <p>Rows drawn from entities, grains, and column rules. No real data required.</p>
+    </div>
+    <div class="flow-arrow" aria-hidden="true">&rarr;</div>
+    <div class="flow-step is-optional">
+      <div class="kicker">Stage 2 &middot; optional</div>
+      <h4>Synthesize</h4>
+      <p>Sequential CART against a selectable structure source.</p>
+    </div>
+    <div class="flow-arrow" aria-hidden="true">&rarr;</div>
+    <div class="flow-step is-optional">
+      <div class="kicker">Stage 3a &middot; optional</div>
+      <h4>Link</h4>
+      <p>Deterministic cross-table identifiers, derived not looked up.</p>
+    </div>
+    <div class="flow-arrow" aria-hidden="true">&rarr;</div>
+    <div class="flow-step is-optional">
+      <div class="kicker">Stage 3b &middot; optional</div>
+      <h4>Noise</h4>
+      <p>Typos, OCR confusions, missingness, at rates you set.</p>
+    </div>
+  </div>
+
+  <div class="cols cols-3">
+    <div class="card">
+      <h3>The order is fixed, for reasons</h3>
+      <p>
+        Synthesis precedes noise so the model never fits on corrupted values. Linking
+        precedes noise so identifier columns exist by the time noise runs, which is what
+        lets you dirty an identifier on purpose.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Every stage past the generator is skippable</h3>
+      <p>
+        A pipeline with only a generator is valid and produces clean, unmodeled, unlinked
+        data. The simplest useful config stays small.
+      </p>
+    </div>
+    <div class="card">
+      <h3>The interfaces are the deliverable</h3>
+      <p>
+        v0.1 ships one implementation per interface, deliberately preliminary. A shallow
+        generator is fine. A generator that cannot be swapped is not.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 6. entities === -->
+<section class="slide" data-title="Entities first">
+  <div class="eyebrow">05 &middot; Schema model</div>
+  <h2>Entities come first. Tables record them at a grain.</h2>
+  <p class="lede">
+    You define a person once, with their own attributes and their own identifier kinds.
+    Tables then say how they record that person.
+  </p>
+
+  <div class="cols cols-2">
+    <div>
+      <pre><code>sw.PerEntity(<span class="c-str">"person"</span>)
+<span class="c-com"># a roster or registry: one row per covered entity</span>
+
+sw.PerPeriod(<span class="c-str">"person"</span>, periods=[<span class="c-num">2020</span>, <span class="c-num">2021</span>], presence=<span class="c-num">0.8</span>)
+<span class="c-com"># panel data: one row per entity per period.</span>
+<span class="c-com"># presence &lt; 1 makes the panel unbalanced, the way real</span>
+<span class="c-com"># administrative panels are: people enter, leave, gap out.</span>
+
+sw.PerEvent(<span class="c-str">"person"</span>, low=<span class="c-num">1</span>, high=<span class="c-num">5</span>)
+<span class="c-com"># transactions: a variable number of rows per entity</span></code></pre>
+    </div>
+    <div class="cols">
+      <div class="card card-accent">
+        <h3>Why the separation earns its keep</h3>
+        <p>
+          Keeping entities apart from tables is what lets the linker stay ignorant of table
+          shape. Identifiers derive from entity identity alone, so the same derivation serves
+          a roster row and a panel row with no special cases.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Entities are never materialized</h3>
+        <p>
+          An entity is an integer index plus rules for deriving its attributes on demand.
+          A population of forty million people costs nothing until rows are actually
+          produced.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>Two knobs produce realistic overlap.</strong>
+    <code>coverage</code> is the share of the population that reaches a table.
+    <code>presence</code> is the chance an entity appears in any given period. Below 1.0,
+    tables overlap partially the way real administrative files do rather than matching
+    perfectly.
+  </div>
+</section>
+
+<!-- ======================================================= 7. rules === -->
+<section class="slide" data-title="Column rules">
+  <div class="eyebrow">06 &middot; Column rules</div>
+  <h2>How a column's values get drawn</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Rule</th><th>Draws</th><th>Depends on another column</th></tr></thead>
+      <tbody>
+        <tr><td><code>Constant(value)</code></td><td>The same value for every row</td><td><span class="no">no</span></td></tr>
+        <tr><td><code>Choice(values, weights)</code></td><td>Weighted pick from a fixed set; equal weights when omitted</td><td><span class="no">no</span></td></tr>
+        <tr><td><code>Integer(low, high)</code></td><td>Uniform integers in <code>[low, high)</code></td><td><span class="no">no</span></td></tr>
+        <tr><td><code>Uniform(low, high)</code></td><td>Uniform floats</td><td><span class="no">no</span></td></tr>
+        <tr><td><code>Normal(mean, sd, low, high)</code></td><td>Gaussian, optionally clipped</td><td><span class="no">no</span></td></tr>
+        <tr style="background:var(--accent-soft)"><td><code>Conditional(on, cases, default)</code></td><td>Picks a sub-rule based on another column's value</td><td><span class="yes">yes</span></td></tr>
+        <tr><td><code>Sequential(on, fn, extra)</code></td><td>A vectorized function of other columns; the escape hatch</td><td><span class="yes">yes</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="cols cols-2">
+    <div class="card card-accent">
+      <h3><code>Conditional</code> is the important one</h3>
+      <p>
+        It is how structure gets into the no-real-data path. Every branch draws under the
+        same salt, so a row's value does not shift just because a different config would have
+        put it in a different branch.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Dependencies are resolved, not assumed</h3>
+      <p>
+        <code>resolve_order</code> topologically sorts columns so each rule's dependencies are
+        drawn first. A cycle or a reference to a name that does not exist raises before any
+        rows are produced.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================ 8. determinism === -->
+<section class="slide" data-title="Determinism">
+  <div class="eyebrow">07 &middot; The core guarantee</div>
+  <h2>Nothing is random. Everything is derived.</h2>
+  <p class="lede">There is no RNG anywhere in the library.</p>
+
+  <div class="formula">
+    value = f(<em>seed</em>, <em>a stable key</em>, <em>a salt naming the draw</em>)
+  </div>
+
+  <ol class="numbered">
+    <li><strong>Reproducible.</strong> Same seed, same output, forever. Share a config and a
+        seed and a reader reproduces your dataset exactly.</li>
+    <li><strong>Order independent.</strong> A row's value does not depend on what was
+        processed before it. Row 5 gets the same value whether it runs first or last.</li>
+    <li><strong>Chunk invariant.</strong> <code>chunk_size</code> is purely a memory knob.
+        Splitting a stream differently cannot change a single value.</li>
+  </ol>
+
+  <div class="cols cols-2">
+    <div class="card">
+      <div class="kicker">The salt separates draws</div>
+      <p>
+        Height and weight for the same person share a key but use different salts, so the two
+        are uncorrelated. Without the salt every column of a row would be the same number.
+      </p>
+    </div>
+    <div class="card">
+      <div class="kicker">Why not just seed an RNG</div>
+      <p>
+        A stateful RNG makes output depend on how many draws happened before it. That means
+        row order and chunk boundaries would silently change results, and the whole chunked
+        design would be unsafe.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================ 9. key convention === -->
+<section class="slide" data-title="Keys">
+  <div class="eyebrow">08 &middot; The key convention</div>
+  <h2>Entity key or row key, and the difference is the whole panel</h2>
+
+  <pre><code><span class="c-com"># entity key    stays constant across all of a person's rows</span>
+person:417
+
+<span class="c-com"># row key       varies within a person</span>
+person:417                <span class="c-com"># PerEntity</span>
+person:417|2019           <span class="c-com"># PerPeriod</span>
+person:417|2              <span class="c-com"># PerEvent</span></code></pre>
+
+  <div class="cols cols-2">
+    <div class="card card-accent">
+      <h3>Entity-level draws use the entity key</h3>
+      <p>
+        Carried attributes and identifiers. A person's birth year is identical in every table
+        carrying it, with no lookup and no join.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Row-level draws use the row key</h3>
+      <p>
+        Table columns and noise decisions. A person's wage varies across their quarters, as
+        it should.
+      </p>
+    </div>
+  </div>
+
+  <div class="note note-info">
+    <strong>Chunking happens over entities, not rows.</strong> An entity's rows never straddle
+    a boundary. Nothing depends on that, since every value is position independent, but it
+    keeps a chunk self-describing.
+  </div>
+</section>
+
+<!-- ================================================== 10. identifiers === -->
+<section class="slide" data-title="Linking">
+  <div class="eyebrow">09 &middot; Relational integrity</div>
+  <h2>Tables join because of how identifiers are derived, not because of bookkeeping</h2>
+
+  <div class="formula">
+    identifier = derive_id(<em>seed</em>, <em>entity key</em>, <em>tag</em>) &rarr; <span style="color:var(--accent)">"TIN0004827193"</span>
+  </div>
+
+  <ul class="bullets">
+    <li><strong>No lookup table exists.</strong> Two tables generated years apart from the
+        same config still line up, because neither consulted the other.</li>
+    <li><strong>The tag separates identifier kinds.</strong> A person's student id and tax id
+        use different tags, so neither can be derived from the other. That is what makes them
+        behave like real administrative identifiers rather than two views of one number.</li>
+    <li><strong>Chunk safe by construction.</strong> There is no state to carry across chunks,
+        so identifiers cannot drift when chunk size changes.</li>
+    <li><strong>A table listing no identifiers is unlinkable.</strong> Sometimes that is
+        exactly the requirement.</li>
+    <li><strong>Identifiers come out clean unless you name them.</strong> Naming one in the
+        noise config is how you simulate a mistyped SSN in a matching benchmark.</li>
+  </ul>
+
+  <div class="note">
+    Formatting uses numpy string ops rather than a Python f-string loop. Profiling a 960,000
+    row run put the f-string version at the top of <code>tottime</code> by a wide margin.
+  </div>
+</section>
+
+<!-- =================================================== 11. structure === -->
+<section class="slide" data-title="Structure sources">
+  <div class="eyebrow">10 &middot; The central idea</div>
+  <h2>Structure has to come from somewhere</h2>
+  <p class="lede">
+    This is the part most worth understanding, and the thing that makes the no-real-data
+    path produce structured output rather than noise.
+  </p>
+
+  <div class="note note-warn">
+    <strong>The trap:</strong> if a generator draws every column independently, its output has
+    no inter-column relationships. Fit a model on that and it learns nothing, then hands back
+    independent columns. So the synthesizer <em>does not learn from its input</em>. It takes a
+    structure source.
+  </div>
+
+  <div class="cols cols-3">
+    <div class="card card-accent">
+      <div class="kicker kicker-code">sw.Declared()</div>
+      <h3>Structure is already in the data</h3>
+      <p>
+        Conditional rules in your schema put it there. The model smooths and generalizes the
+        declared relationship rather than discovering one. This is the no-real-data path.
+      </p>
+    </div>
+    <div class="card">
+      <div class="kicker kicker-code">sw.Empirical(df)</div>
+      <h3>Learn from real microdata</h3>
+      <p>
+        The classic synthpop and tidysynthesis case. You hold data you cannot share and want
+        to release a synthetic version with similar structure.
+      </p>
+    </div>
+    <div class="card">
+      <div class="kicker kicker-code">sw.Prior(marginals, joints)</div>
+      <h3>Fit against published aggregates</h3>
+      <p>
+        Marginals, cross-tabs, or a correlation matrix. Expanded into a training frame, then
+        pushed through the same CART path. No rows needed.
+      </p>
+    </div>
+  </div>
+
+  <p class="small">
+    Structure source is a config choice, and it is a separate interface from the synthesizer,
+    so a new source kind never means touching a synthesizer implementation. One code path
+    serves all three.
+  </p>
+</section>
+
+<!-- ======================================================= 12. CART === -->
+<section class="slide" data-title="CART synthesis">
+  <div class="eyebrow">11 &middot; Stage 2</div>
+  <h2>Sequential CART, fitted once, applied chunk-wise</h2>
+
+  <div class="cols cols-2">
+    <div>
+      <ol class="numbered">
+        <li>Columns are synthesized one at a time in a declared visit sequence. Order matters:
+            each is conditioned on the ones before it.</li>
+        <li>The first column is drawn from its marginal, unless predictors were supplied, in
+            which case it gets a tree too.</li>
+        <li>Each subsequent column gets a tree fitted on the columns already synthesized.</li>
+        <li>The value is sampled from the <strong>donor rows sitting in the predicted
+            leaf</strong>, not from a fitted distribution. That is what keeps values plausible
+            and preserves joint structure.</li>
+      </ol>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <div class="kicker">Configuration</div>
+        <pre style="border:0;padding:0;background:none;font-size:.78rem"><code>sw.CARTSynthesizer(
+    [<span class="c-str">"annual_wage"</span>],
+    tables=[<span class="c-str">"dol_wages"</span>],
+    predictors=[<span class="c-str">"education"</span>],
+    structure=sw.Declared(),
+    fit_cap=<span class="c-num">50_000</span>,
+    max_depth=<span class="c-key">None</span>,
+    min_samples_leaf=<span class="c-num">5</span>,
+)</code></pre>
+      </div>
+      <div class="card">
+        <h3>Why <code>predictors</code> exists</h3>
+        <p>
+          synthpop draws its first variable unconditionally because nothing precedes it.
+          Here the predictors do precede it. Ignoring them would throw away the relationship
+          you asked to preserve.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Why <code>tables</code> exists</h3>
+        <p>
+          A pipeline has one synthesizer but many tables, and a synthesized column rarely
+          exists in all of them. Naming tables scopes the stage; others pass through
+          untouched.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 13. fit cap === -->
+<section class="slide" data-title="Fit cap">
+  <div class="eyebrow">12 &middot; Stage 2</div>
+  <h2>The fit cap is a maximum, not a mandate</h2>
+
+  <div class="cols cols-2">
+    <div class="card card-accent">
+      <div class="kicker">Below the cap</div>
+      <h3>Every row is fitted</h3>
+      <p>
+        Exactly what synthpop or tidysynthesis would do at that size. There is nothing to gain
+        from sampling, so it does not happen.
+      </p>
+    </div>
+    <div class="card">
+      <div class="kicker">Above the cap</div>
+      <h3>A deterministic sample is drawn</h3>
+      <p>
+        Drawn from the seed, so the same config picks the same sample every time. The model is
+        then applied to every chunk.
+      </p>
+    </div>
+  </div>
+
+  <ul class="bullets">
+    <li><strong>The model class does not change with scale.</strong> Only the number of rows
+        the fit sees changes, and only above the cap.</li>
+    <li><strong>Fitting a CART-class model on tens of millions of rows is neither tractable
+        nor necessary.</strong> A sample captures the structure being modeled.</li>
+    <li><strong>The cap is a tagged config value</strong> like any other, so it appears in the
+        provenance record. The library default is 200,000 and is tagged <code>modeled</code>,
+        which means it shows up in <code>unjustified()</code> until you set it yourself.</li>
+    <li><strong>Synthesis is the only stage that must see more than one row at a time.</strong>
+        It fits once, then applies chunk-wise like everything else.</li>
+  </ul>
+</section>
+
+<!-- ====================================================== 14. noise === -->
+<section class="slide" data-title="Messiness">
+  <div class="eyebrow">13 &middot; Stage 3b</div>
+  <h2>Real administrative data is dirty in specific, patterned ways</h2>
+  <p class="lede">
+    A record-linkage algorithm evaluated on clean data tells you nothing about how it performs
+    on the real thing.
+  </p>
+
+  <div class="cols cols-3">
+    <div class="card">
+      <div class="kicker kicker-code">sw.Typo(rate)</div>
+      <h3>Keyboard neighbours</h3>
+      <p>Replaces one character with a key next to it. <code>Bergstrom</code> becomes <code>Bergstrpm</code>.</p>
+    </div>
+    <div class="card">
+      <div class="kicker kicker-code">sw.OCR(rate)</div>
+      <h3>Visual twins</h3>
+      <p>Swaps a character for what a scanner would misread: 0/O, 1/I, 5/S, 8/B, 2/Z, 6/G.</p>
+    </div>
+    <div class="card">
+      <div class="kicker kicker-code">sw.Missing(rate)</div>
+      <h3>Blank</h3>
+      <p>The most common real-world defect by far.</p>
+    </div>
+  </div>
+
+  <pre><code>noiser=sw.Noise({
+    <span class="c-str">"dol_wages"</span>:   {<span class="c-str">"annual_wage"</span>: [sw.Missing(<span class="c-num">0.08</span>)]},
+    <span class="c-str">"dmv_records"</span>: {<span class="c-str">"birth_year"</span>:  [sw.OCR(<span class="c-num">0.018</span>)]},      <span class="c-com"># a scanned form</span>
+    <span class="c-str">"k12_cohort"</span>:  {<span class="c-str">"ssn"</span>:         [sw.Missing(<span class="c-num">0.021</span>)]},
+})</code></pre>
+
+  <ul class="bullets">
+    <li><strong>Any column, regardless of what it means.</strong> You are never limited to the
+        field types some fixed schema anticipated.</li>
+    <li><strong>Which rows get hit is deterministic:</strong> a row is corrupted when
+        <code>unit(row key, seed, salt) &lt; rate</code>. The same run always dirties the same
+        rows.</li>
+    <li><strong>Realized rates are reported</strong> on <code>result.metadata</code>, so you can
+        confirm you got the mess you asked for.</li>
+    <li><strong>Ops compose.</strong> A column takes an ordered list, so a value can be
+        OCR-mangled and then blanked.</li>
+  </ul>
+</section>
+
+<!-- ================================================= 15. provenance === -->
+<section class="slide" data-title="Provenance">
+  <div class="eyebrow">14 &middot; Provenance</div>
+  <h2>Every config value says where it came from</h2>
+  <p class="lede">
+    A config full of bare numbers is impossible to review. Tagging makes the difference between
+    a figure you chose, a figure you took from a source, and a placeholder visible at a glance.
+  </p>
+
+  <dl class="defn">
+    <dt>user-provided</dt><dd>You set this explicitly. A bare number in your config is treated as this.</dd>
+    <dt>modeled</dt><dd>A library default, or an assumption standing in for real knowledge. <strong>This is the one to audit.</strong></dd>
+    <dt>cited</dt><dd>Taken from a source, which is recorded in the note. A cited value without a note raises.</dd>
+  </dl>
+
+  <div class="cols cols-2">
+    <div>
+      <pre><code>coverage = sw.cited(<span class="c-num">0.82</span>, <span class="c-str">"NCES Table 219.10, retrieved 2026-07-29"</span>)
+gap_rate = sw.modeled(<span class="c-num">0.08</span>, <span class="c-str">"assumption, not yet sourced"</span>)
+
+result.unjustified()          <span class="c-com"># every value nobody has defended yet</span>
+result.provenance.to_frame()  <span class="c-com"># the whole record, for a methods section</span></code></pre>
+    </div>
+    <div class="card card-flag">
+      <h3>Deliberately three tags, not more</h3>
+      <p>
+        This is a reduced form of a multi-registry approach that separates open placeholders,
+        cited public figures, deferred simplifications, and shipped simplifications. One tag is
+        cheap to add now and expensive to retrofit onto user configs later, so it ships in v0.1.
+        The finer split waits until usage shows it is needed.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================== 16. scale === -->
+<section class="slide" data-title="Scale">
+  <div class="eyebrow">15 &middot; Scale</div>
+  <h2>Stages pass chunks, not tables, so memory stays flat</h2>
+
+  <div class="stat-grid">
+    <div class="stat">
+      <div class="stat-k">Throughput</div>
+      <div class="stat-v">~200k</div>
+      <div class="stat-n">rows per second, streamed to disk</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Peak RSS</div>
+      <div class="stat-v">~0.44 GB</div>
+      <div class="stat-n">on a 3.2 million row run</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Memory growth</div>
+      <div class="stat-v">flat</div>
+      <div class="stat-n">independent of row count</div>
+    </div>
+    <div class="stat">
+      <div class="stat-k">Target</div>
+      <div class="stat-v">10s of M</div>
+      <div class="stat-n">rows on one machine</div>
+    </div>
+  </div>
+
+  <div class="note note-info">
+    <strong>The memory figure is the load-bearing one.</strong> It does not grow with row count,
+    so tens of millions of rows is a matter of time, not RAM. Throughput varies with machine
+    load, so treat it as an order of magnitude rather than a benchmark.
+  </div>
+
+  <pre><code><span class="c-com"># materialize in memory, for data that fits</span>
+result = sw.Pipeline(schema).run()
+
+<span class="c-com"># write chunks as they are produced; nothing accumulates,</span>
+<span class="c-com"># and partial output survives a crash</span>
+result = sw.Pipeline(schema, chunk_size=<span class="c-num">200_000</span>).run_to(<span class="c-str">"out/"</span>, format=<span class="c-str">"parquet"</span>)
+
+<span class="c-com"># do your own streaming</span>
+<span class="c-key">for</span> chunk <span class="c-key">in</span> sw.Pipeline(schema).stream(<span class="c-str">"wages"</span>):
+    ...</code></pre>
+
+  <p class="small">
+    Parquet writes a row group per chunk through a single open writer. CSV appends with the
+    header written once. Either way nothing accumulates in memory.
+  </p>
+</section>
+
+<!-- ==================================================== 17. results === -->
+<section class="slide" data-title="The result object">
+  <div class="eyebrow">16 &middot; Output</div>
+  <h2>The pipeline returns a result, not a bare mapping of tables</h2>
+
+  <div class="cols cols-2">
+    <div>
+      <pre><code>result[<span class="c-str">"wages"</span>]              <span class="c-com"># a pandas DataFrame</span>
+result.tables                <span class="c-com"># {name: DataFrame}</span>
+result.summary()             <span class="c-com"># rows and columns per table</span>
+
+result.provenance            <span class="c-com"># the full ProvenanceRecord</span>
+result.provenance.to_frame() <span class="c-com"># as a DataFrame</span>
+result.unjustified()         <span class="c-com"># only the modeled values</span>
+
+result.metadata              <span class="c-com"># what each stage reported</span>
+result.paths                 <span class="c-com"># files written, after run_to()</span></code></pre>
+    </div>
+    <div class="cols">
+      <div class="card card-accent">
+        <h3>Why not just return the tables</h3>
+        <p>
+          Tables are the primary content, but a user also needs the provenance record and
+          per-stage facts such as realized noise rates and the synthesizer's fit size. Putting
+          them on the result keeps assertions and reporting available at the public API without
+          opening extra seams into the internals.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">Example: metadata</div>
+        <pre style="border:0;padding:0;background:none;font-size:.74rem"><code>{<span class="c-str">"dol_wages"</span>: {
+  <span class="c-str">"generate"</span>: {<span class="c-str">"entities_covered"</span>: <span class="c-num">14403</span>, <span class="c-str">"rows"</span>: <span class="c-num">67377</span>},
+  <span class="c-str">"synthesize"</span>: {<span class="c-str">"fit_rows"</span>: <span class="c-num">50000</span>, <span class="c-str">"sampled"</span>: <span class="c-key">False</span>,
+                  <span class="c-str">"source"</span>: <span class="c-str">"Declared"</span>},
+  <span class="c-str">"link"</span>: {<span class="c-str">"identifiers"</span>: [<span class="c-str">"ssn"</span>]},
+  <span class="c-str">"noise"</span>: {<span class="c-str">"realized"</span>: {<span class="c-str">"annual_wage.missing"</span>: <span class="c-num">0.079</span>}}
+}}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================ 18. validation === -->
+<section class="slide" data-title="Validation">
+  <div class="eyebrow">17 &middot; Failing fast</div>
+  <h2>Configuration is validated before any generation work begins</h2>
+  <p class="lede">
+    At the target scale, a config error found halfway through a run is expensive. Everything
+    checkable is checked up front.
+  </p>
+
+  <div class="cols cols-2">
+    <ul class="bullets">
+      <li>Schema defines at least one entity and one table</li>
+      <li>Entity and table names are unique</li>
+      <li>A table's grain names an entity that exists</li>
+      <li>Carried attributes exist on the entity</li>
+      <li>A carried attribute is not also a table column</li>
+    </ul>
+    <ul class="bullets">
+      <li>Requested identifier tags are defined on the entity</li>
+      <li>Column rules have no dependency cycles</li>
+      <li>A rule does not reference a name that does not exist</li>
+      <li>Grain-produced columns (<code>period</code>, <code>occurrence</code>) are not also declared</li>
+      <li>No column uses the reserved <code>_sw_</code> prefix</li>
+    </ul>
+  </div>
+
+  <pre><code>&gt;&gt;&gt; sw.Pipeline(schema)
+SchemaError: table 'wages' carries attribute 'income', which entity 'person'
+does not define; it has ['birth_year', 'education']</code></pre>
+
+  <div class="note">
+    Reserved bookkeeping columns are stripped last, so they never reach the user but every
+    stage can rely on them being present.
+  </div>
+</section>
+
+<!-- ================================================= 19. extending === -->
+<section class="slide" data-title="Extending">
+  <div class="eyebrow">18 &middot; Extensibility</div>
+  <h2>Every stage is a Protocol with a registry</h2>
+  <p class="lede">
+    Match the shape and register it. No inheritance, no library edits, no pipeline changes.
+  </p>
+
+  <pre><code><span class="c-key">from</span> synthweave.stages.base <span class="c-key">import</span> own
+
+<span class="c-key">@sw.register</span>(<span class="c-str">"noiser"</span>, <span class="c-str">"scanner-artifacts"</span>)
+<span class="c-key">class</span> ScannerArtifacts:
+    <span class="c-key">def</span> run(self, chunks, table, ctx):
+        <span class="c-key">for</span> chunk <span class="c-key">in</span> chunks:
+            chunk = own(chunk)     <span class="c-com"># a chunk may be a view; copy before writing</span>
+            ...
+            <span class="c-key">yield</span> chunk
+
+sw.Pipeline(schema, noiser=<span class="c-str">"scanner-artifacts"</span>).run()
+sw.available(<span class="c-str">"noiser"</span>)   <span class="c-com"># ['default', 'scanner-artifacts']</span></code></pre>
+
+  <div class="cols cols-3">
+    <div class="card">
+      <h3>Five registries</h3>
+      <p><code>generator</code>, <code>synthesizer</code>, <code>noiser</code>, <code>linker</code>, <code>structure</code>. Each is created on first use.</p>
+    </div>
+    <div class="card">
+      <h3>Name collisions fail loudly</h3>
+      <p>Registering over an existing name raises unless you pass <code>overwrite=True</code>, so two plugins claiming a name cannot have one silently win.</p>
+    </div>
+    <div class="card">
+      <h3>Name or instance, same path</h3>
+      <p><code>resolve</code> accepts a registered name or a configured instance. Both reach the pipeline identically.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    A stage receives only what it needs: the schema, the seed, somewhere to record provenance,
+    and somewhere to report what it did. It never gets a handle on another stage, which is what
+    keeps stages from growing dependencies on each other.
+  </div>
+</section>
+
+<!-- =================================================== 20. testing === -->
+<section class="slide" data-title="Testing">
+  <div class="eyebrow">19 &middot; Testing philosophy</div>
+  <h2>One seam: the public API</h2>
+
+  <div class="cols cols-2">
+    <div class="card card-accent">
+      <h3>The trade, stated plainly</h3>
+      <p>
+        Every test builds a config and runs the pipeline. There is no second seam at the stage
+        interfaces. This costs the ability to unit-test a stage in isolation. It buys full
+        freedom to restructure everything below the public API without rewriting tests.
+      </p>
+      <p style="margin-top:8px">
+        v0.1's implementations are explicitly preliminary and expected to be replaced. Tests
+        that survive that replacement are worth more than tests that pin it down.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Plugins are tested through the same seam</h3>
+      <p>
+        A test registers a stub implementation, runs the pipeline, and asserts the stub's effect
+        appears in the output. That exercises registration, resolution, and composition without
+        opening a seam into the registry. It is the mechanism that keeps the seam count at one.
+      </p>
+    </div>
+  </div>
+
+  <div class="cols cols-2">
+    <ul class="bullets">
+      <li><strong>Schema conformance.</strong> Columns, types, and row counts match the declared schema and grain</li>
+      <li><strong>Grain.</strong> Per-entity, per-period, and per-event row counts behave as declared</li>
+      <li><strong>Entity consistency.</strong> An attribute is identical everywhere the entity appears</li>
+      <li><strong>Coverage.</strong> Realized coverage matches the configured share</li>
+      <li><strong>Determinism.</strong> Two runs of the same config are identical</li>
+      <li><strong>Chunk invariance.</strong> The load-bearing test for the whole chunked design</li>
+    </ul>
+    <ul class="bullets">
+      <li><strong>Order independence.</strong> Permuting input does not change per-entity values</li>
+      <li><strong>Relational integrity.</strong> Identifiers match across tables and differ across kinds</li>
+      <li><strong>Noise.</strong> Realized rates match configured rates within tolerance</li>
+      <li><strong>Structure sources.</strong> Each of the three produces what it specified</li>
+      <li><strong>Fit cap.</strong> Below the cap the fit uses every row; above it the sample is stable</li>
+      <li><strong>Provenance and validation.</strong> Defaults tag as modeled; bad configs raise early</li>
+    </ul>
+  </div>
+
+  <p class="small">
+    Tests run offline at small scale, in a few seconds. The chunk-invariance test is what gives
+    confidence at large scale, not large fixtures.
+  </p>
+</section>
+
+<!-- ================================================== 21. mutation === -->
+<section class="slide" data-title="Mutation check">
+  <div class="eyebrow">20 &middot; The coverage guard</div>
+  <h2>A fix nothing catches is not a fix</h2>
+
+  <div class="formula" style="font-size:clamp(.85rem,2vw,1.1rem)">
+    python tools/mutation_check.py
+  </div>
+
+  <ul class="bullets">
+    <li>It reverts each fix recorded in <code>docs/ISSUES.md</code>, <strong>one at a
+        time</strong>, and checks that a test actually goes red.</li>
+    <li>If the suite still passes with the fix reverted, the fix has no coverage and the issue
+        is not closed.</li>
+    <li><strong>This has already found two issues marked resolved while having zero coverage at
+        all.</strong> That is why it exists rather than being a nice idea.</li>
+    <li>The repo's own rule: a fix is not done until the mutation check confirms a test catches
+        its revert.</li>
+  </ul>
+
+  <div class="cols cols-2">
+    <div class="card">
+      <div class="kicker">The full loop</div>
+      <pre style="border:0;padding:0;background:none;font-size:.78rem"><code>pip install -e <span class="c-str">".[dev]"</span>
+PYTHONPATH=src python -m pytest tests/ -q
+python tools/mutation_check.py
+python -m pyflakes src/ tests/ examples/ tools/</code></pre>
+    </div>
+    <div class="card">
+      <div class="kicker">Why it works here</div>
+      <p>
+        Because tests only touch the public API, a reverted fix has to change observable output
+        to be caught. That is a stronger claim than line coverage, which can be satisfied by a
+        test that asserts nothing meaningful.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- =================================================== 22. api map === -->
+<section class="slide slide-reference" data-title="API surface">
+  <div class="eyebrow">21 &middot; Reference</div>
+  <h2>The whole public API</h2>
+
+  <div class="cols cols-2">
+    <div class="table-wrap">
+      <table style="min-width:0">
+        <thead><tr><th>Schema</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>Schema</code></td><td>Entities, tables, seed</td></tr>
+          <tr><td><code>Entity</code></td><td>A population with attributes and identifier kinds</td></tr>
+          <tr><td><code>Table</code></td><td>One output table at a grain</td></tr>
+          <tr><td><code>Identifier</code></td><td>An identifier kind: tag, prefix, digits</td></tr>
+          <tr><td><code>PerEntity</code></td><td>One row per covered entity</td></tr>
+          <tr><td><code>PerPeriod</code></td><td>One row per entity per period</td></tr>
+          <tr><td><code>PerEvent</code></td><td>Variable rows per entity</td></tr>
+        </tbody>
+      </table>
+      <table style="min-width:0">
+        <thead><tr><th>Rules</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>Rule</code></td><td>The Protocol a column rule satisfies</td></tr>
+          <tr><td><code>Constant</code>, <code>Choice</code></td><td>Fixed value; weighted pick</td></tr>
+          <tr><td><code>Integer</code>, <code>Uniform</code>, <code>Normal</code></td><td>Numeric draws</td></tr>
+          <tr><td><code>Conditional</code></td><td>Sub-rule chosen by another column</td></tr>
+          <tr><td><code>Sequential</code></td><td>Vectorized function of other columns</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-wrap">
+      <table style="min-width:0">
+        <thead><tr><th>Pipeline and stages</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>Pipeline</code></td><td>Composes stages; <code>run</code>, <code>run_to</code>, <code>stream</code></td></tr>
+          <tr><td><code>PipelineResult</code></td><td>Tables, provenance, metadata, paths</td></tr>
+          <tr><td><code>RunContext</code></td><td>Per-run state handed to each stage</td></tr>
+          <tr><td><code>RuleGenerator</code></td><td>Stage 1, registered as <code>"rules"</code></td></tr>
+          <tr><td><code>CARTSynthesizer</code></td><td>Stage 2, registered as <code>"cart"</code></td></tr>
+          <tr><td><code>DeterministicLinker</code></td><td>Stage 3a, registered as <code>"deterministic"</code></td></tr>
+          <tr><td><code>Noise</code></td><td>Stage 3b, registered as <code>"default"</code></td></tr>
+          <tr><td><code>Declared</code>, <code>Empirical</code>, <code>Prior</code></td><td>Structure sources</td></tr>
+          <tr><td><code>NoiseOp</code>, <code>Typo</code>, <code>OCR</code>, <code>Missing</code></td><td>Noise operations</td></tr>
+        </tbody>
+      </table>
+      <table style="min-width:0">
+        <thead><tr><th>Provenance and extension</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>Tagged</code></td><td>A value plus its origin and note</td></tr>
+          <tr><td><code>user</code>, <code>modeled</code>, <code>cited</code></td><td>Tag constructors</td></tr>
+          <tr><td><code>ProvenanceRecord</code></td><td>Every tagged value, by config path</td></tr>
+          <tr><td><code>register</code>, <code>resolve</code>, <code>available</code></td><td>Registry access</td></tr>
+          <tr><td><code>derive_id</code></td><td>The identifier primitive, directly callable</td></tr>
+          <tr><td><code>SchemaError</code></td><td>Raised for an invalid config</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 23. scope === -->
+<section class="slide" data-title="Scope">
+  <div class="eyebrow">22 &middot; Boundaries</div>
+  <h2>What v0.1 deliberately is not</h2>
+
+  <div class="cols cols-2">
+    <div class="card card-flag" style="border-left-color:var(--danger)">
+      <div class="kicker">Out of scope</div>
+      <ul class="bullets" style="margin-top:6px">
+        <li>R package or R interop of any kind</li>
+        <li>More than one implementation per stage interface</li>
+        <li>Deep generative synthesizers (GAN, VAE, transformer)</li>
+        <li>Disclosure-risk and privacy metrics</li>
+        <li>Differential privacy guarantees</li>
+        <li>Distributed or multi-machine execution</li>
+        <li>Any hosted API or service</li>
+        <li>Any fixed population or fixed schema</li>
+        <li>Database or warehouse connectors</li>
+        <li>A GUI or CLI beyond running a pipeline</li>
+      </ul>
+    </div>
+    <div class="cols">
+      <div class="card card-accent">
+        <div class="kicker">The constraint driving all of it</div>
+        <p>
+          Every feature is present in preliminary form so that future releases <em>add
+          capability</em> rather than restructure. That is why the interfaces got the attention
+          and the implementations did not.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">Not precluded</div>
+        <p>
+          The plugin architecture is specifically meant to leave room for disclosure-risk
+          metrics, alternative synthesizers, and institution-specific key schemes to be added
+          later without restructuring.
+        </p>
+      </div>
+      <div class="card">
+        <div class="kicker">Chunking targets one machine</div>
+        <p>
+          It addresses single-machine memory limits, not a cluster. Tens of millions of rows is
+          the stated target, and it is a time budget rather than a RAM budget.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================================================== 24. status === -->
+<section class="slide" data-title="Status">
+  <div class="eyebrow">23 &middot; Status</div>
+  <h2>v0.1.0, alpha, and honest about it</h2>
+
+  <div class="stat-grid">
+    <div class="stat"><div class="stat-k">Version</div><div class="stat-v">0.1.0</div><div class="stat-n">Development Status :: 3 - Alpha</div></div>
+    <div class="stat"><div class="stat-k">Tests</div><div class="stat-v">86</div><div class="stat-n">77 pass, 9 xfail on open bugs</div></div>
+    <div class="stat"><div class="stat-k">Python</div><div class="stat-v">3.10+</div><div class="stat-n">pandas, numpy, scikit-learn</div></div>
+    <div class="stat"><div class="stat-k">License</div><div class="stat-v">MIT</div><div class="stat-n">commercial and academic use</div></div>
+  </div>
+
+  <div class="cols cols-2">
+    <div class="card">
+      <h3>Present, in preliminary form</h3>
+      <p>
+        Every capability listed in this deck exists and runs today. One implementation ships per
+        stage. The interfaces are the commitment, so adding implementations should not require
+        restructuring.
+      </p>
+    </div>
+    <div class="card">
+      <h3>Known bugs are tests, not footnotes</h3>
+      <p>
+        Five open issues (I11 to I15) ship as <code>xfail</code> tests that describe the exact
+        failure and turn green the moment it is fixed. Not yet included: R interop, deep
+        generative synthesizers, disclosure-risk metrics, differential privacy. Everything is
+        logged in <code>docs/ISSUES.md</code>.
+      </p>
+    </div>
+  </div>
+
+  <div class="note note-info">
+    <strong>Try it without installing anything:</strong> <code>python3 demo/server.py</code> runs a
+    browser front end against the real package, including a live chunk-invariance check on
+    whatever schema you type in.
+  </div>
+</section>
+
+<!-- ================================================== 25. lineage === -->
+<section class="slide" data-title="Where it came from">
+  <div class="eyebrow">24 &middot; Lineage</div>
+  <h2>What is borrowed and what is new</h2>
+
+  <div class="cols cols-3">
+    <div class="card">
+      <div class="kicker">Borrowed</div>
+      <h3>pseudopeople</h3>
+      <p>The idea of realistic, patterned noise models for record-linkage research.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Borrowed</div>
+      <h3>synthpop, tidysynthesis</h3>
+      <p>Sequential CART synthesis: visit sequence, trees on already-synthesized columns, donor-leaf sampling.</p>
+    </div>
+    <div class="card">
+      <div class="kicker">Generalized</div>
+      <h3>A real engagement</h3>
+      <p>Two patterns proven under real constraints: deterministic hash-derived identifiers, and provenance-tagged config.</p>
+    </div>
+  </div>
+
+  <div class="note note-good">
+    <strong>What is new is the combination:</strong> those three ideas applied to a schema you
+    define yourself, with no real data required as a starting point, and a structure source that
+    makes the no-real-data path produce structured output rather than noise.
+  </div>
+
+  <div class="cols cols-2">
+    <div class="card">
+      <div class="kicker">On the two-mode pitch</div>
+      <p>
+        The differentiator is that one library serves both the no-real-data case and the
+        fit-on-real-data case. Documentation leads with the first, since that is the gap nothing
+        else fills, and presents the second as the familiar case that also works.
+      </p>
+    </div>
+    <div class="card">
+      <div class="kicker">On the name</div>
+      <p>
+        <code>loom</code> was rejected because it is already taken on PyPI. <code>synthweave</code>
+        was confirmed available at the time of writing.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ====================================================== 26. close === -->
+<section class="slide title-slide" data-title="Try it">
+  <div class="eyebrow">In summary</div>
+  <h1 style="font-size:clamp(1.9rem,5vw,3.2rem)">Declare what exists.<br>Get data that behaves like it.</h1>
+
+  <ul class="bullets" style="font-size:1.02rem">
+    <li><strong>No real microdata required</strong>, and real microdata welcome if you have it</li>
+    <li><strong>Tables join</strong> because identifiers are derived, not looked up</li>
+    <li><strong>Nothing is random</strong>, so chunk size is a memory knob and a seed is a promise</li>
+    <li><strong>Declared structure survives</strong> generation, synthesis, and noise</li>
+    <li><strong>Every number says where it came from</strong>, and <code>unjustified()</code> lists the ones nobody has defended</li>
+  </ul>
+
+  <div class="cols cols-2">
+    <div class="card card-accent">
+      <div class="kicker">Get started</div>
+      <pre style="border:0;padding:0;background:none;font-size:.82rem"><code>pip install synthweave
+python examples/linked_admin_records.py
+python3 demo/server.py     <span class="c-com"># browser demo</span></code></pre>
+    </div>
+    <div class="card">
+      <div class="kicker">Read next</div>
+      <p style="line-height:1.9">
+        <code>README.md</code> &middot; the pitch and the core ideas<br>
+        <code>docs/specs/synthweave-v0.1.md</code> &middot; full scope and 50 user stories<br>
+        <code>docs/ISSUES.md</code> &middot; known issues<br>
+        <code>docs/HANDOFF.md</code> &middot; current state<br>
+        <code>demo/README.md</code> &middot; the demo's API and payload shape
+      </p>
+    </div>
+  </div>
+
+  <p class="tiny">MIT licensed. Python 3.10+. No R dependency.</p>
+</section>
+
+</main>
+
+<!-- ========================================================== chrome === -->
+<nav class="hud" aria-label="Slide navigation">
+  <span class="hud-title">synthweave <span id="hud-sub">v0.1</span></span>
+  <span class="hud-spacer"></span>
+  <span class="counter" id="counter" role="status" aria-live="polite">1 / 1</span>
+  <button type="button" class="nav-btn" id="prev" aria-label="Previous slide">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <button type="button" class="nav-btn" id="next" aria-label="Next slide">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <button type="button" class="nav-btn" id="theme" aria-label="Switch colour theme">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M3 12h2M19 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</nav>
+
+<script>
+'use strict';
+
+const slides = [...document.querySelectorAll('.slide')];
+const counter = document.getElementById('counter');
+const progress = document.getElementById('progress');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const sub = document.getElementById('hud-sub');
+let index = 0;
+
+/* Each slide is its own screen. Hiding the rest keeps the tab order honest:
+   a keyboard user never lands on a control that is not on screen. */
+function show(n, {push = true} = {}) {
+  index = Math.max(0, Math.min(n, slides.length - 1));
+  slides.forEach((slide, i) => { slide.hidden = i !== index; });
+
+  counter.textContent = `${index + 1} / ${slides.length}`;
+  progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+  sub.textContent = slides[index].dataset.title || 'v0.1';
+  prev.disabled = index === 0;
+  next.disabled = index === slides.length - 1;
+
+  if (push) history.replaceState(null, '', `#${index + 1}`);
+  window.scrollTo(0, 0);
+}
+
+function fromHash() {
+  const n = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(n) && n >= 1 ? n - 1 : 0, {push: false});
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const target = event.target;
+  if (target instanceof HTMLElement && /input|textarea|select/i.test(target.tagName)) return;
+
+  const moves = {
+    ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1,
+    ArrowLeft: -1, ArrowUp: -1, PageUp: -1,
+  };
+  if (event.key in moves) { event.preventDefault(); show(index + moves[event.key]); return; }
+  if (event.key === 'Home') { event.preventDefault(); show(0); return; }
+  if (event.key === 'End')  { event.preventDefault(); show(slides.length - 1); return; }
+  if (event.key.toLowerCase() === 'p') {
+    /* Print wants every slide laid out, so reveal them all first and restore after. */
+    event.preventDefault();
+    slides.forEach((slide) => { slide.hidden = false; });
+    window.addEventListener('afterprint', () => show(index, {push: false}), {once: true});
+    window.print();
+  }
+});
+
+prev.addEventListener('click', () => show(index - 1));
+next.addEventListener('click', () => show(index + 1));
+window.addEventListener('hashchange', fromHash);
+
+document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement;
+  const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const current = root.dataset.theme === 'auto' ? (prefersDark ? 'dark' : 'light') : root.dataset.theme;
+  root.dataset.theme = current === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('sw-deck-theme', root.dataset.theme); } catch (error) { /* private mode */ }
+});
+
+try {
+  const saved = localStorage.getItem('sw-deck-theme');
+  if (saved) document.documentElement.dataset.theme = saved;
+} catch (error) { /* private mode */ }
+
+fromHash();
+</script>
+</body>
+</html>
