@@ -6,7 +6,9 @@ the page is a mock-up: the tables, the digests, the provenance record, and the
 timings all come from the package executing on your machine.
 
 ```bash
-pip install git+https://github.com/emmanuelwunjc/synthweave
+pip install synthweave==0.2.0   # pinned: this is Alpha software, and this frontend
+                                 # reaches into internal fields (result.tables,
+                                 # pipeline.schema) that aren't a stable contract yet
 python3 server.py                 # then open http://127.0.0.1:8420
 python3 server.py 9000            # a different port
 ```
