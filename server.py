@@ -44,7 +44,7 @@ except ModuleNotFoundError as exc:  # pragma: no cover
     raise SystemExit(
         "synthweave is not importable, and this demo runs the real package rather "
         "than a mock of it.\n"
-        "  pip install git+https://github.com/emmanuelwunjc/synthweave\n"
+        "  pip install synthweave==0.2.0\n"
         "or, against a local checkout:\n"
         "  SYNTHWEAVE_SRC=../synthweave/src python3 server.py"
     ) from exc
